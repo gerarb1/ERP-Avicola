@@ -15,6 +15,21 @@ import {
 } from "lucide-react";
 import type { DemoRole } from "@/lib/demo-engine";
 
+const DEMO_CREDENTIALS: Record<string, { password: string; role: DemoRole }> = {
+  "admin@altalaestancia.com": {
+    password: "DemoAdmin2026!",
+    role: "administrador",
+  },
+  "galpon@altalaestancia.com": {
+    password: "DemoGalpon2026!",
+    role: "encargado_galpon",
+  },
+  "almacen@altalaestancia.com": {
+    password: "DemoAlmacen2026!",
+    role: "encargado_almacen",
+  },
+};
+
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,6 +61,12 @@ export function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setErrorMsg(null);
+    const demoMatch = DEMO_CREDENTIALS[email.trim().toLowerCase()];
+    if (demoMatch && password === demoMatch.password) {
+      startDemo(demoMatch.role);
+      setLoading(false);
+      return;
+    }
     try {
       const result = await apiClient<{
         data: {
