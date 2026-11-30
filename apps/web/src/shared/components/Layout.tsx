@@ -14,12 +14,22 @@ import {
   Users,
   Settings,
   UserRound,
+  RotateCcw,
+  Sparkles,
 } from "lucide-react";
 import { useAuthStore } from "@/features/auth/auth-store";
 import { useData, State, type Row } from "@/features/operacion/common";
 import { apiClient } from "@/lib/api-client";
+import { resetDemoState, type DemoRole } from "@/lib/demo-engine";
 export function Layout() {
-  const { userName, userRole, logout, cambiarPassword } = useAuthStore();
+  const {
+    userName,
+    userRole,
+    logout,
+    cambiarPassword,
+    demoMode,
+    switchDemoRole,
+  } = useAuthStore();
   const navigate = useNavigate(),
     cache = useQueryClient();
   const [menu, setMenu] = useState(false),
@@ -113,8 +123,64 @@ export function Layout() {
       queryKey: [useAuthStore.getState().userId, "/notificaciones"],
     });
   }
+  function cambiarRolDemo(role: DemoRole) {
+    cache.clear();
+    switchDemoRole(role);
+    if (role === "administrador") navigate("/bi");
+    else if (role === "encargado_galpon") navigate("/produccion");
+    else navigate("/inventario");
+  }
+  async function reiniciarDemo() {
+    resetDemoState();
+    await cache.invalidateQueries();
+  }
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
+      {demoMode && (
+        <div className="bg-emerald-950 text-emerald-50 px-3 sm:px-6 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-800 text-emerald-100 font-semibold">
+              <Sparkles size={12} />
+              Modo Demo
+            </span>
+            <span className="text-emerald-200 hidden sm:inline">
+              2 semanas de operación simulada · Los cambios se guardan solo en
+              esta sesión
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                ["administrador", "Admin"],
+                ["encargado_galpon", "Galpón"],
+                ["encargado_almacen", "Almacén"],
+              ] as const
+            ).map(([r, label]) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => cambiarRolDemo(r)}
+                className={`px-2.5 py-1 rounded-lg font-medium transition-colors ${
+                  userRole === r
+                    ? "bg-white text-emerald-950"
+                    : "bg-emerald-900/70 text-emerald-100 hover:bg-emerald-800"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={reiniciarDemo}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-900/70 hover:bg-emerald-800 text-emerald-100 font-medium"
+              title="Restaurar los datos de 2 semanas al estado inicial"
+            >
+              <RotateCcw size={12} />
+              Reiniciar
+            </button>
+          </div>
+        </div>
+      )}
       <header className="h-16 bg-white border-b px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-3">
           <button

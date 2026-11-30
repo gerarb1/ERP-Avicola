@@ -1,12 +1,25 @@
 import { useAuthStore } from "../features/auth/auth-store";
+import { demoApiClient, type DemoRole } from "./demo-engine";
+
 const configured =
   (import.meta as any).env?.VITE_API_URL?.replace(/\/$/, "") || "";
 const BASE_URL = configured.endsWith("/api") ? configured : `${configured}/api`;
+
 export async function apiClient<T>(
   endpoint: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const { token } = useAuthStore.getState();
+  const { token, demoMode, userId, userRole, userName } =
+    useAuthStore.getState();
+
+  if (demoMode && userId && userRole && userName) {
+    return demoApiClient<T>(endpoint, options, {
+      userId,
+      userRole: userRole as DemoRole,
+      userName,
+    });
+  }
+
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);

@@ -1,10 +1,19 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { apiClient } from "@/lib/api-client";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthStore } from "../auth-store";
 import { Button } from "@/shared/components/ui/Button";
-import { Lock, Mail, ShieldCheck } from "lucide-react";
+import {
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  Egg,
+  Package,
+  ChartNoAxesCombined,
+} from "lucide-react";
+import type { DemoRole } from "@/lib/demo-engine";
 
 export function LoginPage() {
   const [email, setEmail] = useState("");
@@ -12,9 +21,27 @@ export function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const login = useAuthStore((s) => s.login);
+  const enterDemo = useAuthStore((s) => s.enterDemo);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const cache = useQueryClient();
+
+  const startDemo = (role: DemoRole) => {
+    cache.clear();
+    enterDemo(role);
+    if (role === "administrador") navigate("/bi");
+    else if (role === "encargado_galpon") navigate("/produccion");
+    else navigate("/inventario");
+  };
+
+  useEffect(() => {
+    const demoParam = searchParams.get("demo");
+    if (!demoParam) return;
+    if (demoParam === "galpon") startDemo("encargado_galpon");
+    else if (demoParam === "almacen") startDemo("encargado_almacen");
+    else startDemo("administrador");
+  }, [searchParams]);
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -128,6 +155,52 @@ export function LoginPage() {
             Ingresa con la cuenta asignada por administración. Tu perfil
             determina las operaciones disponibles.
           </p>
+        </div>
+
+        <div className="mt-4 bg-gradient-to-br from-emerald-50 to-white p-5 shadow-sm border border-emerald-200/80 rounded-2xl space-y-3">
+          <div className="flex items-start gap-2.5">
+            <div className="p-2 rounded-xl bg-emerald-100 text-emerald-800 shrink-0">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                Demostración interactiva · 2 semanas de uso
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Explora la granja con 2,500 aves Hy-Line Brown, 14 días de
+                postura, clasificación por tallas, remisiones, caja y dashboard
+                completo sin afectar datos reales.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => startDemo("administrador")}
+            className="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-xs transition-colors flex items-center justify-center gap-2"
+          >
+            <ChartNoAxesCombined className="w-4 h-4" />
+            Ver Demo Completa (Dashboard Administración)
+          </button>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => startDemo("encargado_galpon")}
+              className="py-2 px-3 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200 font-medium rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5"
+            >
+              <Egg className="w-3.5 h-3.5 text-emerald-700" />
+              Vista Galpón
+            </button>
+            <button
+              type="button"
+              onClick={() => startDemo("encargado_almacen")}
+              className="py-2 px-3 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-200 font-medium rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5"
+            >
+              <Package className="w-3.5 h-3.5 text-emerald-700" />
+              Vista Almacén
+            </button>
+          </div>
         </div>
 
         <div className="text-center mt-4 flex items-center justify-center gap-1.5 text-xs text-slate-400">
